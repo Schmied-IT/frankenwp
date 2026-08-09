@@ -1,18 +1,27 @@
 ARG WORDPRESS_VERSION=latest
+ARG FRANKENPHP_VERSION=1.12.7
 ARG PHP_VERSION=8.3
+ARG CADDY_VERSION=2.11.4
 ARG USER=wordpress
-ARG USER_ID=10000
+ARG USER_ID=1000
+ARG DEBUG=0
 
+FROM caddy:${CADDY_VERSION}-builder AS caddy_builder
 
-
-FROM dunglas/frankenphp:latest-builder-php${PHP_VERSION} as builder
+FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-builder-php${PHP_VERSION} AS builder
 
 # Copy xcaddy in the builder image
-COPY --from=caddy:builder /usr/bin/xcaddy /usr/bin/xcaddy
+COPY --from=caddy_builder /usr/bin/xcaddy /usr/bin/xcaddy
 
 
 # CGO must be enabled to build FrankenPHP
 ENV CGO_ENABLED=1 XCADDY_SETCAP=1 XCADDY_GO_BUILD_FLAGS='-ldflags="-w -s" -trimpath'
+ENV CGO_CFLAGS="-I/usr/local/include/php \
+-I/usr/local/include/php/main \
+-I/usr/local/include/php/TSRM \
+-I/usr/local/include/php/Zend \
+-I/usr/local/include/php/ext \
+-I/usr/local/include/php/ext/date/lib"
 
 COPY ./sidekick/middleware/cache ./cache
 
@@ -24,16 +33,19 @@ RUN xcaddy build \
     # Add extra Caddy modules here
     --with github.com/stephenmiracle/frankenwp/sidekick/middleware/cache=./cache
 
-FROM wordpress:$WORDPRESS_VERSION as wp
-FROM dunglas/frankenphp:latest-php${PHP_VERSION} AS base
+FROM wordpress:$WORDPRESS_VERSION AS wp
+FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION} AS base
 
-LABEL org.opencontainers.image.title=FrankenWP
-LABEL org.opencontainers.image.description="Optimized WordPress containers to run everywhere. Built with FrankenPHP & Caddy."
+LABEL org.opencontainers.image.title=FrankenWP-UID1000
+LABEL org.opencontainers.image.description="Modified FrankenWP image to run as UID 1000, based on wpeverywhere/frankenwp"
 LABEL org.opencontainers.image.url=https://schmied-it.de
 LABEL org.opencontainers.image.source=https://github.com/Schmied-IT/frankenwp
 LABEL org.opencontainers.image.licenses=MIT
 LABEL org.opencontainers.image.vendor="Christian Schmied"
 
+ARG USER
+ARG USER_ID
+ARG DEBUG
 
 # Replace the official binary by the one contained your custom modules
 COPY --from=builder /usr/local/bin/frankenphp /usr/local/bin/frankenphp
