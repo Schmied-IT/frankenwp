@@ -1,5 +1,8 @@
 # WordPress + FrankenPHP Docker Image
 
+> Please refer to [StephenMiracle/frankenwp](https://github.com/StephenMiracle/frankenwp) for the original container.
+> This is a modification to run as UID 1000
+
 An enterprise-grade WordPress image built for scale. It uses the new FrankenPHP server bundled with Caddy. Lightning-fast server side caching Caddy module.
 
 ## Getting Started

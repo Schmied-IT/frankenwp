@@ -1,6 +1,7 @@
 ARG WORDPRESS_VERSION=latest
 ARG PHP_VERSION=8.3
-ARG USER=www-data
+ARG USER=wordpress
+ARG USER_ID=10000
 
 
 
@@ -23,16 +24,15 @@ RUN xcaddy build \
     # Add extra Caddy modules here
     --with github.com/stephenmiracle/frankenwp/sidekick/middleware/cache=./cache
 
-
 FROM wordpress:$WORDPRESS_VERSION as wp
 FROM dunglas/frankenphp:latest-php${PHP_VERSION} AS base
 
 LABEL org.opencontainers.image.title=FrankenWP
 LABEL org.opencontainers.image.description="Optimized WordPress containers to run everywhere. Built with FrankenPHP & Caddy."
-LABEL org.opencontainers.image.url=https://wpeverywhere.com
-LABEL org.opencontainers.image.source=https://github.com/StephenMiracle/frankenwp
+LABEL org.opencontainers.image.url=https://schmied-it.de
+LABEL org.opencontainers.image.source=https://github.com/Schmied-IT/frankenwp
 LABEL org.opencontainers.image.licenses=MIT
-LABEL org.opencontainers.image.vendor="Stephen Miracle"
+LABEL org.opencontainers.image.vendor="Christian Schmied"
 
 
 # Replace the official binary by the one contained your custom modules
@@ -134,7 +134,7 @@ RUN curl -O https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli
 COPY Caddyfile /etc/caddy/Caddyfile
 
 # Caddy requires an additional capability to bind to port 80 and 443
-RUN useradd -D ${USER} && \
+RUN useradd -M -u ${USER_ID} -U ${USER} && \
     setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp
 
 # Caddy requires write access to /data/caddy and /config/caddy
